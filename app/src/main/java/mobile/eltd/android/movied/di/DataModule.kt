@@ -16,7 +16,7 @@ import retrofit2.Retrofit
 val dataModule = module {
     single<TmdbApi> {
         Retrofit.Builder()
-            .baseUrl("")
+            .baseUrl("https://api.themoviedb.org/3/")
             .client(
                 OkHttpClient.Builder()
                     .addInterceptor(HttpLoggingInterceptor().apply {

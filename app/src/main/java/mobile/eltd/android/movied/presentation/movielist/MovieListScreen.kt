@@ -1,39 +1,87 @@
 package mobile.eltd.android.movied.presentation.movielist
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-
-import androidx.compose.runtime.getValue
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.paging.LoadState
+import androidx.paging.compose.LazyPagingItems
+import androidx.paging.compose.collectAsLazyPagingItems
+import mobile.eltd.android.movied.domain.model.Movie
 import org.koin.androidx.compose.koinViewModel
 
 //MVI-> View: es la screen, la unica función es leer el state actual y dibujarlo
 @Composable
 fun MovieListScreen(
     viewModel: MovieListViewModel = koinViewModel()
-){
+) {
     // 3. La View solo LEE el State, nunca lo toca
-    val state by viewModel.state.collectAsStateWithLifecycle()
-    //collectAsStateWithLifecycle -> puente entre StateFlow y Compose
-    //StateFlow es un concepto de Kotlin.
-    LaunchedEffect(Unit) {
-        // 1. La View manda un Intent (nunca llama loadMovies() directo)
-        viewModel.onIntent(MovieListIntent.LoadMovies)
-    }
+    val movies: LazyPagingItems<Movie> = viewModel.movies.collectAsLazyPagingItems()
+    //
 
-    when {
-        state.isLoading -> CircularProgressIndicator()
-        state.error != null -> Text("Error: ${state.error}")
-        else -> LazyVerticalGrid(columns = GridCells.Fixed(2)) {
-            items(state.movies) { movie ->
+    //movies.loadState.refresh   // cargando desde CERO (primera vez, o un refresh completo)
+    //movies.loadState.append    // cargando MÁS datos hacia el FINAL de la lista
+    //movies.loadState.prepend   // cargando MÁS datos hacia el PRINCIPIO de la lista
+
+
+
+    //refresh.Loading → spinner de pantalla completa (no hay nada más que mostrar todavía, es la primera carga)
+    //append.Loading → spinner chiquito, al final de la grilla (ya hay contenido visible, solo se está agregando más)
+
+    LazyVerticalGrid(columns = GridCells.Fixed(2)) {
+        items(count = movies.itemCount) { index ->
+            val movie = movies[index]
+            if (movie != null) {
                 Text(movie.title)
             }
         }
+
+        when (val appendState = movies.loadState.append) {
+            is LoadState.Error -> {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text("error cargando las peliculas ${appendState.error.message}")
+                }
+            }
+
+            is LoadState.Loading -> {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                }
+            }
+
+            else -> Unit
+        }
+    }
+
+    //Primera carga
+    when (val refreshState = movies.loadState.refresh) {
+        is LoadState.Loading -> {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
+        }
+
+        is LoadState.Error -> {
+            Text("error en refresh ${refreshState.error.message}")
+        }
+
+        else -> Unit
     }
 }
 

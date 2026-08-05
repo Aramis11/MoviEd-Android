@@ -1,30 +1,27 @@
 package mobile.eltd.android.movied.data.repository
 
-import android.util.Log
-import kotlinx.coroutines.Dispatchers
+import androidx.paging.Pager
+import androidx.paging.PagingConfig
+import androidx.paging.PagingData
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
+import mobile.eltd.android.movied.data.paging.MoviePagingSource
 import mobile.eltd.android.movied.data.remote.TmdbApi
 import mobile.eltd.android.movied.domain.model.Movie
 import mobile.eltd.android.movied.domain.repository.MovieRepository
-import mobile.eltd.android.movied.core.common.Result
-import mobile.eltd.android.movied.data.mapper.toDomain
 
 class MovieRepositoryImpl(
     private val api: TmdbApi,
     private val apiKey: String
-): MovieRepository {
+) : MovieRepository {
 
-    override fun getPopularMovies(page: Int): Flow<Result<List<Movie>>>  = flow {
-        emit(Result.Loading)
-        try {
-            val response = api.getPopularMovies(page, apiKey)
-            val movies = response.results.map { it.toDomain() }
-            emit(Result.Success(movies))
-        } catch (e: Exception) {
-            Log.e("movied", "error: ${e.message}")
-            emit(Result.Error(e.message ?: "Error deconocido"))
-        }
-    }.flowOn(Dispatchers.IO)
+    override fun getPopularMovies(): Flow<PagingData<Movie>> {
+        return Pager(
+            config = PagingConfig(
+                pageSize = 20,
+                prefetchDistance = 5,
+                enablePlaceholders = false
+            ),
+            pagingSourceFactory = { MoviePagingSource(api, apiKey) }
+        ).flow
+    }
 }

@@ -2,45 +2,22 @@ package mobile.eltd.android.movied.presentation.movielist
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
-import mobile.eltd.android.movied.core.common.Result
+import androidx.paging.PagingData
+import androidx.paging.cachedIn
+import kotlinx.coroutines.flow.Flow
+import mobile.eltd.android.movied.domain.model.Movie
 import mobile.eltd.android.movied.domain.usecase.GetPopularMoviesUseCase
 
 class MovieListViewModel(
-    private val getPopularMoviesUseCase: GetPopularMoviesUseCase
+    getPopularMoviesUseCase: GetPopularMoviesUseCase
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(MovieListState())
-    val state: StateFlow<MovieListState> = _state.asStateFlow()
-    //StateFlow -> el observable de solo lectura
-    //MutableStateFlow -> la versión que se puede escribir
-
-
-    fun onIntent(intent: MovieListIntent) {
-        when(intent){
-            MovieListIntent.LoadMovies -> loadMovies()
-            MovieListIntent.Retry -> loadMovies()
-        }
-    }
-
-    // 2. El ViewModel es el ÚNICO que puede modificar el State
-    private fun loadMovies() {
-        viewModelScope.launch {
-            getPopularMoviesUseCase(page = 1).collect { result ->
-                _state.value = when (result) {
-                    is Result.Loading -> _state.value.copy(isLoading = true, error = null)
-                    is Result.Success -> _state.value.copy(isLoading = false, movies = result.data)
-                    is Result.Error -> _state.value.copy(isLoading = false, error = result.message)
-                    //Compose (y StateFlow) detectan cambios comparando referencias/igualdad de objetos por eso usamos el copy.
-                    //así que necesitan un objeto nuevo para disparar la recomposición
-                }
-            }
-        }
-    }
+    val movies: Flow<PagingData<Movie>> = getPopularMoviesUseCase()
+        .cachedIn(viewModelScope)
 }
+
+//cachedIn: le dice a paoing 3 que gurde en memoria el pagindata atado al ciclo de vida del viewmodel, no de la pantalla.
+
 
 //_state es MutableStateFlow porque queremos modificarlo desde aqui
 //state es StateFlow porque de esa forma asegurtamos que solo se puede leer y no modificar desde la UI

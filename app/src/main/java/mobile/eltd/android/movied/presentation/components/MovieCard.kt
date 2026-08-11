@@ -1,5 +1,6 @@
 package mobile.eltd.android.movied.presentation.components
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,12 +24,14 @@ import mobile.eltd.android.movied.domain.model.Movie
 @Composable
 fun MovieCard(
     movie: Movie,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ){
     Box(
         modifier = modifier
             .aspectRatio(2f / 3f)
             .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onClick)
     ){
         AsyncImage(
             model = movie.posterUrl,

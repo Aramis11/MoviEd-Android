@@ -32,6 +32,7 @@ import org.koin.androidx.compose.koinViewModel
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MovieListScreen(
+    onMovieClick: (Int) -> Unit,
     viewModel: MovieListViewModel = koinViewModel()
 ) {
     // 3. La View solo LEE el State, nunca lo toca
@@ -69,7 +70,10 @@ fun MovieListScreen(
             ) { index ->
                 val movie = movies[index]
                 if (movie != null) {
-                    MovieCard(movie = movie)
+                    MovieCard(
+                        movie = movie,
+                        onClick = { onMovieClick(movie.id) }
+                    )
                 }
             }
 
@@ -77,7 +81,9 @@ fun MovieListScreen(
                 is LoadState.Error -> {
                     item(span = { GridItemSpan(maxLineSpan) }) {
                         Column(
-                            modifier = Modifier.fillMaxWidth().padding(16.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
                             horizontalAlignment = Alignment.CenterHorizontally
                         ) {
                             Text("Error cargando las peliculas")

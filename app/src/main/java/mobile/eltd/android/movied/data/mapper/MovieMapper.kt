@@ -10,7 +10,7 @@ fun MovieDto.toDomain(): Movie {
         id = id,
         title = title,
         overview =  overview,
-        posterUrl = posterPath?.let { TMDB_IMAGE_BASE_URL },
+        posterUrl = posterPath?.let { "$TMDB_IMAGE_BASE_URL$it" },
         rating = voteAverage
     )
 }
